@@ -1,4 +1,12 @@
+using EFiling.Api.Data;
+using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
+
+var connectionString = builder.Configuration.GetConnectionString("Default")
+                       ?? throw new InvalidOperationException("Missing connection string 'Default'.");
+
+builder.Services.AddDbContext<AppDbContext>(options => options.UseMySQL(connectionString));
 
 // Add services to the container.
 
