@@ -1,5 +1,8 @@
+using System.Text.Json.Serialization;
+
 namespace EFiling.Api.Entities;
 
+[JsonConverter(typeof(JsonStringEnumConverter<ApplicationStatus>))]
 public enum ApplicationStatus
 {
     Draft,
