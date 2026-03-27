@@ -35,4 +35,34 @@ public class ApplicationsController : ControllerBase
 
         return response;
     }
+    
+    /// <summary>Sửa đơn. Chỉ đơn ở trạng thái Draft mới sửa được.</summary>
+    [HttpPut("{id:long}")]
+    public async Task<IActionResult> Update(long id, ApplicationRequest request)
+    {
+        return ToActionResult(await _service.UpdateAsync(id, request));
+    }
+
+    /// <summary>Xóa đơn. Chỉ đơn ở trạng thái Draft mới xóa được.</summary>
+    [HttpDelete("{id:long}")]
+    public async Task<IActionResult> Delete(long id)
+    {
+        return ToActionResult(await _service.DeleteAsync(id));
+    }
+
+    private IActionResult ToActionResult(ChangeResult result)
+    {
+        return result switch
+        {
+            ChangeResult.Success => NoContent(),
+            ChangeResult.NotFound => NotFound(),
+            _ => Conflict(new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Xung đột trạng thái",
+                Detail = "Chỉ được sửa hoặc xóa đơn ở trạng thái Draft."
+            })
+        };
+    }
+
 }

@@ -41,4 +41,47 @@ public class ApplicationService
         var entity = await _db.Applications.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id);
         return entity is null ? null : ApplicationResponse.From(entity);
     }
+    
+    public async Task<ChangeResult> UpdateAsync(long id, ApplicationRequest request)
+    {
+        var entity = await _db.Applications.FindAsync(id);
+        if (entity is null)
+        {
+            return ChangeResult.NotFound;
+        }
+
+        if (entity.Status != ApplicationStatus.Draft)
+        {
+            return ChangeResult.NotDraft;
+        }
+
+        entity.TrademarkName = request.TrademarkName;
+        entity.Description = request.Description;
+        entity.NiceClasses = request.NiceClasses;
+        entity.ApplicantName = request.ApplicantName;
+        entity.ApplicantAddress = request.ApplicantAddress;
+        entity.UpdatedAt = DateTime.UtcNow;
+
+        await _db.SaveChangesAsync();
+        return ChangeResult.Success;
+    }
+
+    public async Task<ChangeResult> DeleteAsync(long id)
+    {
+        var entity = await _db.Applications.FindAsync(id);
+        if (entity is null)
+        {
+            return ChangeResult.NotFound;
+        }
+
+        if (entity.Status != ApplicationStatus.Draft)
+        {
+            return ChangeResult.NotDraft;
+        }
+
+        _db.Applications.Remove(entity);
+        await _db.SaveChangesAsync();
+        return ChangeResult.Success;
+    }
+
 }
