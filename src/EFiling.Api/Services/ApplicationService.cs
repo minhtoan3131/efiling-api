@@ -45,7 +45,8 @@ public class ApplicationService
     
     public async Task<PagedResult<ApplicationResponse>> ListAsync(ApplicationStatus? status, int page, int size)
     {
-        page = Math.Max(page, 1);
+        // Giới hạn trang để (page - 1) * size không tràn int khi truyền page rất lớn.
+        page = Math.Clamp(page, 1, int.MaxValue / MaxPageSize);
         size = Math.Clamp(size, 1, MaxPageSize);
 
         IQueryable<TrademarkApplication> query = _db.Applications.AsNoTracking();
