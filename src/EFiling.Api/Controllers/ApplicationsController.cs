@@ -1,7 +1,7 @@
 using EFiling.Api.Dtos;
+using EFiling.Api.Entities;
 using EFiling.Api.Services;
 using Microsoft.AspNetCore.Mvc;
-using EFiling.Api.Entities;
 
 namespace EFiling.Api.Controllers;
 
@@ -28,15 +28,9 @@ public class ApplicationsController : ControllerBase
     [HttpGet("{id:long}")]
     public async Task<ActionResult<ApplicationResponse>> GetById(long id)
     {
-        var response = await _service.GetByIdAsync(id);
-        if (response is null)
-        {
-            return NotFound();
-        }
-
-        return response;
+        return await _service.GetByIdAsync(id);
     }
-    
+
     /// <summary>Danh sách đơn, có phân trang và lọc theo trạng thái. Mới nhất ở đầu.</summary>
     /// <param name="status">Chỉ lấy đơn ở trạng thái này; bỏ trống để lấy tất cả.</param>
     /// <param name="page">Số thứ tự trang, bắt đầu từ 1.</param>
@@ -47,34 +41,20 @@ public class ApplicationsController : ControllerBase
     {
         return await _service.ListAsync(status, page, size);
     }
-    
+
     /// <summary>Sửa đơn. Chỉ đơn ở trạng thái Draft mới sửa được.</summary>
     [HttpPut("{id:long}")]
     public async Task<IActionResult> Update(long id, ApplicationRequest request)
     {
-        return ToActionResult(await _service.UpdateAsync(id, request));
+        await _service.UpdateAsync(id, request);
+        return NoContent();
     }
 
     /// <summary>Xóa đơn. Chỉ đơn ở trạng thái Draft mới xóa được.</summary>
     [HttpDelete("{id:long}")]
     public async Task<IActionResult> Delete(long id)
     {
-        return ToActionResult(await _service.DeleteAsync(id));
+        await _service.DeleteAsync(id);
+        return NoContent();
     }
-
-    private IActionResult ToActionResult(ChangeResult result)
-    {
-        return result switch
-        {
-            ChangeResult.Success => NoContent(),
-            ChangeResult.NotFound => NotFound(),
-            _ => Conflict(new ProblemDetails
-            {
-                Status = StatusCodes.Status409Conflict,
-                Title = "Xung đột trạng thái",
-                Detail = "Chỉ được sửa hoặc xóa đơn ở trạng thái Draft."
-            })
-        };
-    }
-
 }

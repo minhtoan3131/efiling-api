@@ -1,6 +1,7 @@
 using EFiling.Api.Data;
 using EFiling.Api.Dtos;
 using EFiling.Api.Entities;
+using EFiling.Api.Exceptions;
 using Microsoft.EntityFrameworkCore;
 
 namespace EFiling.Api.Services;
@@ -10,8 +11,9 @@ namespace EFiling.Api.Services;
 /// </summary>
 public class ApplicationService
 {
-    private readonly AppDbContext _db;
     private const int MaxPageSize = 50;
+
+    private readonly AppDbContext _db;
 
     public ApplicationService(AppDbContext db)
     {
@@ -37,12 +39,14 @@ public class ApplicationService
         return ApplicationResponse.From(entity);
     }
 
-    public async Task<ApplicationResponse?> GetByIdAsync(long id)
+    public async Task<ApplicationResponse> GetByIdAsync(long id)
     {
-        var entity = await _db.Applications.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id);
-        return entity is null ? null : ApplicationResponse.From(entity);
+        var entity = await _db.Applications.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id)
+                     ?? throw NotFound(id);
+
+        return ApplicationResponse.From(entity);
     }
-    
+
     public async Task<PagedResult<ApplicationResponse>> ListAsync(ApplicationStatus? status, int page, int size)
     {
         // Giới hạn trang để (page - 1) * size không tràn int khi truyền page rất lớn.
@@ -71,19 +75,10 @@ public class ApplicationService
             TotalCount = totalCount
         };
     }
-    
-    public async Task<ChangeResult> UpdateAsync(long id, ApplicationRequest request)
-    {
-        var entity = await _db.Applications.FindAsync(id);
-        if (entity is null)
-        {
-            return ChangeResult.NotFound;
-        }
 
-        if (entity.Status != ApplicationStatus.Draft)
-        {
-            return ChangeResult.NotDraft;
-        }
+    public async Task UpdateAsync(long id, ApplicationRequest request)
+    {
+        var entity = await FindDraftAsync(id);
 
         entity.TrademarkName = request.TrademarkName;
         entity.Description = request.Description;
@@ -93,25 +88,29 @@ public class ApplicationService
         entity.UpdatedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync();
-        return ChangeResult.Success;
     }
 
-    public async Task<ChangeResult> DeleteAsync(long id)
+    public async Task DeleteAsync(long id)
     {
-        var entity = await _db.Applications.FindAsync(id);
-        if (entity is null)
-        {
-            return ChangeResult.NotFound;
-        }
-
-        if (entity.Status != ApplicationStatus.Draft)
-        {
-            return ChangeResult.NotDraft;
-        }
+        var entity = await FindDraftAsync(id);
 
         _db.Applications.Remove(entity);
         await _db.SaveChangesAsync();
-        return ChangeResult.Success;
     }
 
+    /// <summary>Lấy đơn để sửa hoặc xóa; chỉ đơn ở trạng thái Draft mới được phép.</summary>
+    private async Task<TrademarkApplication> FindDraftAsync(long id)
+    {
+        var entity = await _db.Applications.FindAsync(id) ?? throw NotFound(id);
+
+        if (entity.Status != ApplicationStatus.Draft)
+        {
+            throw new ConflictException(
+                $"Chỉ được sửa hoặc xóa đơn ở trạng thái Draft; đơn {id} đang ở trạng thái {entity.Status}.");
+        }
+
+        return entity;
+    }
+
+    private static NotFoundException NotFound(long id) => new($"Không tìm thấy đơn có id {id}.");
 }
