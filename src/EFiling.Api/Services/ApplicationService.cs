@@ -11,6 +11,7 @@ namespace EFiling.Api.Services;
 public class ApplicationService
 {
     private readonly AppDbContext _db;
+    private const int MaxPageSize = 50;
 
     public ApplicationService(AppDbContext db)
     {
@@ -40,6 +41,34 @@ public class ApplicationService
     {
         var entity = await _db.Applications.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id);
         return entity is null ? null : ApplicationResponse.From(entity);
+    }
+    
+    public async Task<PagedResult<ApplicationResponse>> ListAsync(ApplicationStatus? status, int page, int size)
+    {
+        page = Math.Max(page, 1);
+        size = Math.Clamp(size, 1, MaxPageSize);
+
+        IQueryable<TrademarkApplication> query = _db.Applications.AsNoTracking();
+        if (status is not null)
+        {
+            query = query.Where(a => a.Status == status.Value);
+        }
+
+        var totalCount = await query.CountAsync();
+        var entities = await query
+            .OrderByDescending(a => a.CreatedAt)
+            .ThenByDescending(a => a.Id)
+            .Skip((page - 1) * size)
+            .Take(size)
+            .ToListAsync();
+
+        return new PagedResult<ApplicationResponse>
+        {
+            Items = entities.Select(ApplicationResponse.From).ToList(),
+            Page = page,
+            Size = size,
+            TotalCount = totalCount
+        };
     }
     
     public async Task<ChangeResult> UpdateAsync(long id, ApplicationRequest request)

@@ -1,6 +1,7 @@
 using EFiling.Api.Dtos;
 using EFiling.Api.Services;
 using Microsoft.AspNetCore.Mvc;
+using EFiling.Api.Entities;
 
 namespace EFiling.Api.Controllers;
 
@@ -34,6 +35,17 @@ public class ApplicationsController : ControllerBase
         }
 
         return response;
+    }
+    
+    /// <summary>Danh sách đơn, có phân trang và lọc theo trạng thái. Mới nhất ở đầu.</summary>
+    /// <param name="status">Chỉ lấy đơn ở trạng thái này; bỏ trống để lấy tất cả.</param>
+    /// <param name="page">Số thứ tự trang, bắt đầu từ 1.</param>
+    /// <param name="size">Số đơn mỗi trang, tối đa 50.</param>
+    [HttpGet]
+    public async Task<ActionResult<PagedResult<ApplicationResponse>>> List(
+        ApplicationStatus? status, int page = 1, int size = 20)
+    {
+        return await _service.ListAsync(status, page, size);
     }
     
     /// <summary>Sửa đơn. Chỉ đơn ở trạng thái Draft mới sửa được.</summary>
