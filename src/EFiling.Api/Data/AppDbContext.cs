@@ -11,6 +11,8 @@ public class AppDbContext : DbContext
 
     public DbSet<TrademarkApplication> Applications => Set<TrademarkApplication>();
 
+    public DbSet<User> Users => Set<User>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<TrademarkApplication>(entity =>
@@ -26,8 +28,24 @@ public class AppDbContext : DbContext
 
             // Lưu enum dạng chuỗi ("Draft") thay vì số (0) để dễ đọc trong database.
             entity.Property(a => a.Status).HasConversion<string>().HasMaxLength(20);
-            
+
             entity.HasIndex(a => a.Status);
+        });
+
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.ToTable("Users");
+            entity.HasKey(u => u.Id);
+
+            entity.Property(u => u.Email).HasMaxLength(254).IsRequired();
+            entity.Property(u => u.PasswordHash).HasMaxLength(500).IsRequired();
+            entity.Property(u => u.FullName).HasMaxLength(200).IsRequired();
+
+            // Lưu enum dạng chuỗi ("Citizen") để dễ đọc trong database.
+            entity.Property(u => u.Role).HasConversion<string>().HasMaxLength(20);
+
+            // Mỗi email chỉ có một tài khoản.
+            entity.HasIndex(u => u.Email).IsUnique();
         });
     }
 }
