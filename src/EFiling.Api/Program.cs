@@ -1,7 +1,9 @@
 using EFiling.Api.Data;
-using Microsoft.EntityFrameworkCore;
-using EFiling.Api.Services;
+using EFiling.Api.Entities;
 using EFiling.Api.Middleware;
+using EFiling.Api.Services;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,18 +11,16 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
                        ?? throw new InvalidOperationException("Missing connection string 'Default'.");
 
 builder.Services.AddDbContext<AppDbContext>(options => options.UseMySQL(connectionString));
+builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<ApplicationService>();
-
-// Add services to the container.
+builder.Services.AddScoped<AuthService>();
 
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -38,4 +38,3 @@ app.Run();
 public partial class Program
 {
 }
-
