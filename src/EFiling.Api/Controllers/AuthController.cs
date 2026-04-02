@@ -23,4 +23,10 @@ public class AuthController : ControllerBase
         var user = await _service.RegisterAsync(request);
         return StatusCode(StatusCodes.Status201Created, user);
     }
+    
+    [HttpPost("login")]
+    public async Task<ActionResult<TokenResponse>> Login(LoginRequest request)
+    {
+        return await _service.LoginAsync(request);
+    }
 }

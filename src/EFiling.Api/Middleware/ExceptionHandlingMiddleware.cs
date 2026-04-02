@@ -23,13 +23,17 @@ public class ExceptionHandlingMiddleware
         {
             await _next(context);
         }
+        catch (UnauthorizedException ex)
+        {
+            await WriteProblemAsync(context, StatusCodes.Status401Unauthorized, "Chưa xác thực", ex.Message);
+        }
         catch (NotFoundException ex)
         {
             await WriteProblemAsync(context, StatusCodes.Status404NotFound, "Không tìm thấy", ex.Message);
         }
         catch (ConflictException ex)
         {
-            await WriteProblemAsync(context, StatusCodes.Status409Conflict, "Xung đột trạng thái", ex.Message);
+            await WriteProblemAsync(context, StatusCodes.Status409Conflict, "Xung đột dữ liệu", ex.Message);
         }
         catch (Exception ex)
         {

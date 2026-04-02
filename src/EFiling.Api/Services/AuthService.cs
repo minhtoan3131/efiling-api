@@ -2,23 +2,26 @@ using EFiling.Api.Data;
 using EFiling.Api.Dtos;
 using EFiling.Api.Entities;
 using EFiling.Api.Exceptions;
+using EFiling.Api.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace EFiling.Api.Services;
 
 /// <summary>
-/// Nghiệp vụ tài khoản: đăng ký.
+/// Nghiệp vụ tài khoản: đăng ký và đăng nhập.
 /// </summary>
 public class AuthService
 {
     private readonly AppDbContext _db;
     private readonly IPasswordHasher<User> _passwordHasher;
+    private readonly JwtTokenService _tokenService;
 
-    public AuthService(AppDbContext db, IPasswordHasher<User> passwordHasher)
+    public AuthService(AppDbContext db, IPasswordHasher<User> passwordHasher, JwtTokenService tokenService)
     {
         _db = db;
         _passwordHasher = passwordHasher;
+        _tokenService = tokenService;
     }
 
     /// <summary>Đăng ký tài khoản mới. Tài khoản đăng ký luôn có vai trò Citizen.</summary>
@@ -58,6 +61,25 @@ public class AuthService
         }
 
         return UserResponse.From(user);
+    }
+
+    /// <summary>Đăng nhập bằng email và mật khẩu, trả về JWT.</summary>
+    public async Task<TokenResponse> LoginAsync(LoginRequest request)
+    {
+        var email = NormalizeEmail(request.Email);
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == email);
+
+        var verified = user is not null
+                       && _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.Password)
+                           != PasswordVerificationResult.Failed;
+
+        if (!verified)
+        {
+            throw new UnauthorizedException("Email hoặc mật khẩu không đúng.");
+        }
+
+        var (token, expiresAt) = _tokenService.CreateToken(user!);
+        return new TokenResponse { AccessToken = token, ExpiresAt = expiresAt };
     }
 
     /// <summary>Email không phân biệt hoa thường nên luôn lưu và so sánh dạng chữ thường.</summary>
