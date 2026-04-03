@@ -6,7 +6,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EFiling.Tests;
 
-public class ApplicationsApiTests : IClassFixture<ApiFactory>, IAsyncLifetime
+[Collection(ApiCollection.Name)]
+public class ApplicationsApiTests : IAsyncLifetime
 {
     private const string BaseUrl = "/api/applications";
 

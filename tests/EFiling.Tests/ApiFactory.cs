@@ -51,6 +51,13 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await db.SaveChangesAsync();
     }
 
+    /// <summary>Tìm người dùng theo email để kiểm tra dữ liệu thực tế trong database.</summary>
+    public async Task<User?> FindUserAsync(string email)
+    {
+        await using var db = CreateDbContext();
+        return await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email == email);
+    }
+
     private AppDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()
