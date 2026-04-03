@@ -1,6 +1,7 @@
 using EFiling.Api.Data;
 using EFiling.Api.Entities;
 using EFiling.Api.Middleware;
+using EFiling.Api.OpenApi;
 using EFiling.Api.Security;
 using EFiling.Api.Services;
 using Microsoft.AspNetCore.Identity;
@@ -18,7 +19,7 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddJwtAuthentication(builder.Configuration);
 
 builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
 
 var app = builder.Build();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
