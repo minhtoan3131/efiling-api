@@ -2,6 +2,9 @@ using EFiling.Api.Data;
 using EFiling.Api.Entities;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using EFiling.Api.Dtos;
 
 namespace EFiling.Tests;
 
@@ -50,6 +53,27 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         entity.Status = status;
         await db.SaveChangesAsync();
     }
+    
+    /// <summary>Tạo client đã đăng nhập bằng một tài khoản công dân mới.</summary>
+    public async Task<HttpClient> CreateAuthenticatedClientAsync()
+    {
+        const string password = "MatKhau123";
+        var client = CreateClient();
+        var email = $"user-{Guid.NewGuid():N}@example.com";
+
+        var register = await client.PostAsJsonAsync("/api/auth/register",
+            new RegisterRequest { Email = email, Password = password, FullName = "Người dùng thử" });
+        register.EnsureSuccessStatusCode();
+
+        var login = await client.PostAsJsonAsync("/api/auth/login",
+            new LoginRequest { Email = email, Password = password });
+        login.EnsureSuccessStatusCode();
+        var token = (await login.Content.ReadFromJsonAsync<TokenResponse>())!;
+
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.AccessToken);
+        return client;
+    }
+
 
     /// <summary>Tìm người dùng theo email để kiểm tra dữ liệu thực tế trong database.</summary>
     public async Task<User?> FindUserAsync(string email)

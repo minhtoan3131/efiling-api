@@ -1,11 +1,13 @@
 using EFiling.Api.Dtos;
 using EFiling.Api.Entities;
 using EFiling.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EFiling.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/applications")]
 public class ApplicationsController : ControllerBase
 {

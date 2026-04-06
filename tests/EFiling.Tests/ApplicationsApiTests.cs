@@ -12,16 +12,19 @@ public class ApplicationsApiTests : IAsyncLifetime
     private const string BaseUrl = "/api/applications";
 
     private readonly ApiFactory _factory;
-    private readonly HttpClient _client;
+    private HttpClient _client = null!;
 
     public ApplicationsApiTests(ApiFactory factory)
     {
         _factory = factory;
-        _client = factory.CreateClient();
     }
 
-    // Chạy trước mỗi bài kiểm thử: bắt đầu từ bảng trống.
-    public Task InitializeAsync() => _factory.ClearApplicationsAsync();
+    // Chạy trước mỗi bài kiểm thử: bảng đơn trống và có một công dân mới đã đăng nhập.
+    public async Task InitializeAsync()
+    {
+        await _factory.ClearApplicationsAsync();
+        _client = await _factory.CreateAuthenticatedClientAsync();
+    }
 
     public Task DisposeAsync() => Task.CompletedTask;
 
@@ -162,6 +165,30 @@ public class ApplicationsApiTests : IAsyncLifetime
         Assert.Equal(50, page.Size);
     }
 
+    [Fact]
+    public async Task Endpoints_WithoutToken_ReturnUnauthorized()
+    {
+        var anonymous = _factory.CreateClient();
+
+        var list = await anonymous.GetAsync(BaseUrl);
+        var create = await anonymous.PostAsJsonAsync(BaseUrl, NewRequest("Chua dang nhap"));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, list.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, create.StatusCode);
+    }
+
+    [Fact]
+    public async Task Endpoints_WithInvalidToken_ReturnUnauthorized()
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "khong.phai.token");
+
+        var response = await client.GetAsync(BaseUrl);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+    
     private static ApplicationRequest NewRequest(string trademarkName) => new()
     {
         TrademarkName = trademarkName,
