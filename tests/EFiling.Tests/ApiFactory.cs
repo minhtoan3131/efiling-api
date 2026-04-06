@@ -1,10 +1,10 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using EFiling.Api.Data;
+using EFiling.Api.Dtos;
 using EFiling.Api.Entities;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using EFiling.Api.Dtos;
 
 namespace EFiling.Tests;
 
@@ -53,9 +53,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         entity.Status = status;
         await db.SaveChangesAsync();
     }
-    
-    /// <summary>Tạo client đã đăng nhập bằng một tài khoản công dân mới.</summary>
-    public async Task<HttpClient> CreateAuthenticatedClientAsync()
+
+    /// <summary>Tạo client đã đăng nhập bằng một tài khoản mới, mặc định là công dân.</summary>
+    public async Task<HttpClient> CreateAuthenticatedClientAsync(UserRole role = UserRole.Citizen)
     {
         const string password = "MatKhau123";
         var client = CreateClient();
@@ -64,6 +64,15 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         var register = await client.PostAsJsonAsync("/api/auth/register",
             new RegisterRequest { Email = email, Password = password, FullName = "Người dùng thử" });
         register.EnsureSuccessStatusCode();
+
+        // Đăng ký luôn ra công dân; muốn vai trò khác thì đổi trực tiếp trong database, rồi mới đăng nhập.
+        if (role != UserRole.Citizen)
+        {
+            await using var db = CreateDbContext();
+            var user = await db.Users.SingleAsync(u => u.Email == email);
+            user.Role = role;
+            await db.SaveChangesAsync();
+        }
 
         var login = await client.PostAsJsonAsync("/api/auth/login",
             new LoginRequest { Email = email, Password = password });
@@ -74,6 +83,12 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         return client;
     }
 
+    /// <summary>Tìm đơn theo id (không qua API) để kiểm tra dữ liệu thực tế trong database.</summary>
+    public async Task<TrademarkApplication?> FindApplicationAsync(long id)
+    {
+        await using var db = CreateDbContext();
+        return await db.Applications.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id);
+    }
 
     /// <summary>Tìm người dùng theo email để kiểm tra dữ liệu thực tế trong database.</summary>
     public async Task<User?> FindUserAsync(string email)

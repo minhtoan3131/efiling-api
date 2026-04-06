@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace EFiling.Api.Controllers;
 
 [ApiController]
-[Authorize]
+[Authorize(Roles = nameof(UserRole.Citizen))]
 [Route("api/applications")]
 public class ApplicationsController : ControllerBase
 {

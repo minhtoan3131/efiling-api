@@ -20,6 +20,9 @@ public class TrademarkApplication
 
     public string ApplicantAddress { get; set; } = string.Empty;
 
+    /// <summary>Id người dùng (công dân) đã tạo đơn.</summary>
+    public long OwnerId { get; set; }
+
     public ApplicationStatus Status { get; set; } = ApplicationStatus.Draft;
 
     public DateTime CreatedAt { get; set; }

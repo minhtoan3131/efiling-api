@@ -2,6 +2,7 @@ using EFiling.Api.Data;
 using EFiling.Api.Dtos;
 using EFiling.Api.Entities;
 using EFiling.Api.Exceptions;
+using EFiling.Api.Security;
 using Microsoft.EntityFrameworkCore;
 
 namespace EFiling.Api.Services;
@@ -14,10 +15,12 @@ public class ApplicationService
     private const int MaxPageSize = 50;
 
     private readonly AppDbContext _db;
+    private readonly ICurrentUser _currentUser;
 
-    public ApplicationService(AppDbContext db)
+    public ApplicationService(AppDbContext db, ICurrentUser currentUser)
     {
         _db = db;
+        _currentUser = currentUser;
     }
 
     public async Task<ApplicationResponse> CreateAsync(ApplicationRequest request)
@@ -29,6 +32,7 @@ public class ApplicationService
             NiceClasses = request.NiceClasses,
             ApplicantName = request.ApplicantName,
             ApplicantAddress = request.ApplicantAddress,
+            OwnerId = _currentUser.Id,
             Status = ApplicationStatus.Draft,
             CreatedAt = DateTime.UtcNow
         };
@@ -41,7 +45,9 @@ public class ApplicationService
 
     public async Task<ApplicationResponse> GetByIdAsync(long id)
     {
-        var entity = await _db.Applications.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id)
+        var ownerId = _currentUser.Id;
+        var entity = await _db.Applications.AsNoTracking()
+                         .FirstOrDefaultAsync(a => a.Id == id && a.OwnerId == ownerId)
                      ?? throw NotFound(id);
 
         return ApplicationResponse.From(entity);
@@ -53,7 +59,9 @@ public class ApplicationService
         page = Math.Clamp(page, 1, int.MaxValue / MaxPageSize);
         size = Math.Clamp(size, 1, MaxPageSize);
 
-        IQueryable<TrademarkApplication> query = _db.Applications.AsNoTracking();
+        var ownerId = _currentUser.Id;
+        IQueryable<TrademarkApplication> query = _db.Applications.AsNoTracking()
+            .Where(a => a.OwnerId == ownerId);
         if (status is not null)
         {
             query = query.Where(a => a.Status == status.Value);
@@ -98,10 +106,12 @@ public class ApplicationService
         await _db.SaveChangesAsync();
     }
 
-    /// <summary>Lấy đơn để sửa hoặc xóa; chỉ đơn ở trạng thái Draft mới được phép.</summary>
+    /// <summary>Lấy đơn của người dùng hiện tại để sửa hoặc xóa; chỉ đơn ở trạng thái Draft mới được phép.</summary>
     private async Task<TrademarkApplication> FindDraftAsync(long id)
     {
-        var entity = await _db.Applications.FindAsync(id) ?? throw NotFound(id);
+        var ownerId = _currentUser.Id;
+        var entity = await _db.Applications.FirstOrDefaultAsync(a => a.Id == id && a.OwnerId == ownerId)
+                     ?? throw NotFound(id);
 
         if (entity.Status != ApplicationStatus.Draft)
         {

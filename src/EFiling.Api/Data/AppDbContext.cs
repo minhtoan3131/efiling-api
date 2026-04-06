@@ -30,6 +30,12 @@ public class AppDbContext : DbContext
             entity.Property(a => a.Status).HasConversion<string>().HasMaxLength(20);
 
             entity.HasIndex(a => a.Status);
+
+            // Mỗi đơn thuộc về một người dùng; không cho xóa người dùng khi họ còn đơn.
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(a => a.OwnerId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<User>(entity =>
