@@ -32,6 +32,13 @@ public class ApplicationsController : ControllerBase
     {
         return await _service.GetByIdAsync(id);
     }
+    
+    /// <summary>Lịch sử đổi trạng thái của một đơn, cũ nhất ở đầu.</summary>
+    [HttpGet("{id:long}/history")]
+    public async Task<ActionResult<List<StatusHistoryResponse>>> GetHistory(long id)
+    {
+        return await _service.GetHistoryAsync(id);
+    }
 
     /// <summary>Danh sách đơn, có phân trang và lọc theo trạng thái. Mới nhất ở đầu.</summary>
     /// <param name="status">Chỉ lấy đơn ở trạng thái này; bỏ trống để lấy tất cả.</param>

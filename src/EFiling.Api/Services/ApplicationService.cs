@@ -16,11 +16,13 @@ public class ApplicationService
 
     private readonly AppDbContext _db;
     private readonly ICurrentUser _currentUser;
+    private readonly ApplicationStatusChanger _statusChanger;
 
-    public ApplicationService(AppDbContext db, ICurrentUser currentUser)
+    public ApplicationService(AppDbContext db, ICurrentUser currentUser, ApplicationStatusChanger statusChanger)
     {
         _db = db;
         _currentUser = currentUser;
+        _statusChanger = statusChanger;
     }
 
     public async Task<ApplicationResponse> CreateAsync(ApplicationRequest request)
@@ -38,6 +40,7 @@ public class ApplicationService
         };
 
         _db.Applications.Add(entity);
+        _statusChanger.RecordCreation(entity, entity.OwnerId);
         await _db.SaveChangesAsync();
 
         return ApplicationResponse.From(entity);
@@ -51,6 +54,24 @@ public class ApplicationService
                      ?? throw NotFound(id);
 
         return ApplicationResponse.From(entity);
+    }
+
+    public async Task<List<StatusHistoryResponse>> GetHistoryAsync(long id)
+    {
+        var ownerId = _currentUser.Id;
+        var exists = await _db.Applications.AnyAsync(a => a.Id == id && a.OwnerId == ownerId);
+        if (!exists)
+        {
+            throw NotFound(id);
+        }
+
+        var items = await _db.StatusHistories.AsNoTracking()
+            .Where(h => h.ApplicationId == id)
+            .OrderBy(h => h.CreatedAt)
+            .ThenBy(h => h.Id)
+            .ToListAsync();
+
+        return items.Select(StatusHistoryResponse.From).ToList();
     }
 
     public async Task<PagedResult<ApplicationResponse>> ListAsync(ApplicationStatus? status, int page, int size)

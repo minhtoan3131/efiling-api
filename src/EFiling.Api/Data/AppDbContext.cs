@@ -13,6 +13,8 @@ public class AppDbContext : DbContext
 
     public DbSet<User> Users => Set<User>();
 
+    public DbSet<StatusHistory> StatusHistories => Set<StatusHistory>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<TrademarkApplication>(entity =>
@@ -36,6 +38,25 @@ public class AppDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(a => a.OwnerId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<StatusHistory>(entity =>
+        {
+            entity.ToTable("StatusHistories");
+            entity.HasKey(h => h.Id);
+
+            entity.Property(h => h.FromStatus).HasConversion<string>().HasMaxLength(20);
+            entity.Property(h => h.ToStatus).HasConversion<string>().HasMaxLength(20);
+            entity.Property(h => h.Note).HasMaxLength(500);
+
+            // Xóa đơn (chỉ đơn nháp) thì xóa luôn lịch sử của nó.
+            entity.HasOne(h => h.Application)
+                .WithMany()
+                .HasForeignKey(h => h.ApplicationId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // ActorId có thể null (hệ thống thực hiện) nên không đặt khóa ngoại.
+            entity.HasIndex(h => new { h.ApplicationId, h.CreatedAt });
         });
 
         modelBuilder.Entity<User>(entity =>

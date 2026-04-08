@@ -89,6 +89,13 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await using var db = CreateDbContext();
         return await db.Applications.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id);
     }
+    
+    public async Task<int> CountHistoryAsync(long applicationId)
+    {
+        await using var db = CreateDbContext();
+        return await db.StatusHistories.CountAsync(h => h.ApplicationId == applicationId);
+    }
+
 
     /// <summary>Tìm người dùng theo email để kiểm tra dữ liệu thực tế trong database.</summary>
     public async Task<User?> FindUserAsync(string email)
