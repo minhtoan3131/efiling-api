@@ -23,6 +23,12 @@ public class TrademarkApplication
     /// <summary>Id người dùng (công dân) đã tạo đơn.</summary>
     public long OwnerId { get; set; }
 
+    /// <summary>Số đơn dạng "4-2026-00001"; null cho đến khi đơn được nộp.</summary>
+    public string? ApplicationNumber { get; set; }
+
+    /// <summary>Thời điểm nộp đơn (UTC); null khi chưa nộp.</summary>
+    public DateTime? SubmittedAt { get; set; }
+
     public ApplicationStatus Status { get; set; } = ApplicationStatus.Draft;
 
     public DateTime CreatedAt { get; set; }

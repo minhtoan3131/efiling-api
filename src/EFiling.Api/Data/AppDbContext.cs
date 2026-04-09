@@ -15,6 +15,8 @@ public class AppDbContext : DbContext
 
     public DbSet<StatusHistory> StatusHistories => Set<StatusHistory>();
 
+    public DbSet<ApplicationCounter> ApplicationCounters => Set<ApplicationCounter>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<TrademarkApplication>(entity =>
@@ -32,6 +34,11 @@ public class AppDbContext : DbContext
             entity.Property(a => a.Status).HasConversion<string>().HasMaxLength(20);
 
             entity.HasIndex(a => a.Status);
+
+            entity.Property(a => a.ApplicationNumber).HasMaxLength(20);
+
+            // Đơn nháp chưa có số (null);
+            entity.HasIndex(a => a.ApplicationNumber).IsUnique();
 
             // Mỗi đơn thuộc về một người dùng; không cho xóa người dùng khi họ còn đơn.
             entity.HasOne<User>()
@@ -57,6 +64,15 @@ public class AppDbContext : DbContext
 
             // ActorId có thể null (hệ thống thực hiện) nên không đặt khóa ngoại.
             entity.HasIndex(h => new { h.ApplicationId, h.CreatedAt });
+        });
+
+        modelBuilder.Entity<ApplicationCounter>(entity =>
+        {
+            entity.ToTable("ApplicationCounters");
+            entity.HasKey(c => c.Year);
+
+            // Năm do code đặt, không để database tự tăng.
+            entity.Property(c => c.Year).ValueGeneratedNever();
         });
 
         modelBuilder.Entity<User>(entity =>

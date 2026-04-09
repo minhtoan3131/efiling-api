@@ -17,6 +17,7 @@ builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddScoped<ApplicationStatusChanger>();
+builder.Services.AddScoped<ApplicationNumberGenerator>();
 builder.Services.AddScoped<ApplicationService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddJwtAuthentication(builder.Configuration);

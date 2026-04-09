@@ -19,6 +19,19 @@ namespace EFiling.Api.Data.Migrations
                 .HasAnnotation("ProductVersion", "10.0.1")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
+            modelBuilder.Entity("EFiling.Api.Entities.ApplicationCounter", b =>
+                {
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LastNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("Year");
+
+                    b.ToTable("ApplicationCounters", (string)null);
+                });
+
             modelBuilder.Entity("EFiling.Api.Entities.StatusHistory", b =>
                 {
                     b.Property<long>("Id")
@@ -70,6 +83,10 @@ namespace EFiling.Api.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("varchar(200)");
 
+                    b.Property<string>("ApplicationNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
@@ -90,6 +107,9 @@ namespace EFiling.Api.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)");
 
+                    b.Property<DateTime?>("SubmittedAt")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<string>("TrademarkName")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -99,6 +119,9 @@ namespace EFiling.Api.Data.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ApplicationNumber")
+                        .IsUnique();
 
                     b.HasIndex("OwnerId");
 
