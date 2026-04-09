@@ -17,12 +17,18 @@ public class ApplicationService
     private readonly AppDbContext _db;
     private readonly ICurrentUser _currentUser;
     private readonly ApplicationStatusChanger _statusChanger;
+    private readonly ApplicationNumberGenerator _numberGenerator;
 
-    public ApplicationService(AppDbContext db, ICurrentUser currentUser, ApplicationStatusChanger statusChanger)
+    public ApplicationService(
+        AppDbContext db,
+        ICurrentUser currentUser,
+        ApplicationStatusChanger statusChanger,
+        ApplicationNumberGenerator numberGenerator)
     {
         _db = db;
         _currentUser = currentUser;
         _statusChanger = statusChanger;
+        _numberGenerator = numberGenerator;
     }
 
     public async Task<ApplicationResponse> CreateAsync(ApplicationRequest request)
@@ -53,6 +59,31 @@ public class ApplicationService
                          .FirstOrDefaultAsync(a => a.Id == id && a.OwnerId == ownerId)
                      ?? throw NotFound(id);
 
+        return ApplicationResponse.From(entity);
+    }
+
+    /// <summary>Nộp đơn: đổi trạng thái, ghi lịch sử và cấp số đơn trong cùng một transaction.</summary>
+    public async Task<ApplicationResponse> SubmitAsync(long id)
+    {
+        var ownerId = _currentUser.Id;
+        var now = DateTime.UtcNow;
+
+        // Phải làm trước khi mở transaction.
+        await _numberGenerator.EnsureCounterAsync(now.Year);
+
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+
+        var entity = await _db.Applications.FirstOrDefaultAsync(a => a.Id == id && a.OwnerId == ownerId)
+                     ?? throw NotFound(id);
+
+        // Kiểm tra quy tắc trước khi lấy số để lần nộp bị từ chối không tiêu hao số.
+        _statusChanger.Change(entity, ApplicationStatus.PendingPayment, ownerId);
+
+        entity.ApplicationNumber = await _numberGenerator.NextAsync(now.Year);
+        entity.SubmittedAt = now;
+        await _db.SaveChangesAsync();
+
+        await transaction.CommitAsync();
         return ApplicationResponse.From(entity);
     }
 

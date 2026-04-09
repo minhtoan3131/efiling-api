@@ -33,6 +33,13 @@ public class ApplicationsController : ControllerBase
         return await _service.GetByIdAsync(id);
     }
     
+    /// <summary>Nộp đơn: cấp số đơn và chuyển sang trạng thái chờ thanh toán. Chỉ đơn Draft nộp được.</summary>
+    [HttpPost("{id:long}/submit")]
+    public async Task<ActionResult<ApplicationResponse>> Submit(long id)
+    {
+        return await _service.SubmitAsync(id);
+    }
+    
     /// <summary>Lịch sử đổi trạng thái của một đơn, cũ nhất ở đầu.</summary>
     [HttpGet("{id:long}/history")]
     public async Task<ActionResult<List<StatusHistoryResponse>>> GetHistory(long id)

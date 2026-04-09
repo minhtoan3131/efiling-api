@@ -19,9 +19,15 @@ public class ApplicationResponse
 
     public string ApplicantAddress { get; set; } = string.Empty;
 
+    /// <summary>Số đơn; null khi chưa nộp.</summary>
+    public string? ApplicationNumber { get; set; }
+
     public ApplicationStatus Status { get; set; }
 
     public DateTime CreatedAt { get; set; }
+
+    /// <summary>Thời điểm nộp; null khi chưa nộp.</summary>
+    public DateTime? SubmittedAt { get; set; }
 
     public DateTime? UpdatedAt { get; set; }
 
@@ -34,8 +40,10 @@ public class ApplicationResponse
         NiceClasses = entity.NiceClasses,
         ApplicantName = entity.ApplicantName,
         ApplicantAddress = entity.ApplicantAddress,
+        ApplicationNumber = entity.ApplicationNumber,
         Status = entity.Status,
         CreatedAt = entity.CreatedAt,
+        SubmittedAt = entity.SubmittedAt,
         UpdatedAt = entity.UpdatedAt
     };
 }
