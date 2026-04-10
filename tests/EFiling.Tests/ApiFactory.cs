@@ -5,6 +5,8 @@ using EFiling.Api.Dtos;
 using EFiling.Api.Entities;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using EFiling.Api.Services;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace EFiling.Tests;
 
@@ -45,6 +47,27 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await db.Applications.ExecuteDeleteAsync();
     }
 
+    /// <summary>Xóa bộ đếm để số đơn bắt đầu lại từ 00001.</summary>
+    public async Task ClearCountersAsync()
+    {
+        await using var db = CreateDbContext();
+        await db.ApplicationCounters.ExecuteDeleteAsync();
+    }
+
+    /// <summary>Cấp một số đơn cho năm chỉ định.</summary>
+    public async Task<string> GenerateNumberAsync(int year)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var generator = scope.ServiceProvider.GetRequiredService<ApplicationNumberGenerator>();
+
+        await generator.EnsureCounterAsync(year);
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var number = await generator.NextAsync(year);
+        await transaction.CommitAsync();
+        return number;
+    }
+    
     /// <summary>Đổi trạng thái đơn trực tiếp trong database để dựng tình huống kiểm thử.</summary>
     public async Task SetStatusAsync(long id, ApplicationStatus status)
     {
