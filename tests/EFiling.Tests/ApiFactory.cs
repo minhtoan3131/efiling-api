@@ -127,7 +127,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         return await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email == email);
     }
 
-    private AppDbContext CreateDbContext()
+    public AppDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseMySQL(_connectionString)

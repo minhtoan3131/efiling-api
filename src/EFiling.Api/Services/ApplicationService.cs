@@ -146,6 +146,7 @@ public class ApplicationService
         entity.ApplicantName = request.ApplicantName;
         entity.ApplicantAddress = request.ApplicantAddress;
         entity.UpdatedAt = DateTime.UtcNow;
+        entity.Version++;
 
         await _db.SaveChangesAsync();
     }

@@ -31,6 +31,9 @@ public class TrademarkApplication
 
     public ApplicationStatus Status { get; set; } = ApplicationStatus.Draft;
 
+    /// <summary>Tăng mỗi lần đơn bị sửa hoặc đổi trạng thái; dùng để phát hiện hai người cùng sửa một đơn.</summary>
+    public int Version { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public DateTime? UpdatedAt { get; set; }

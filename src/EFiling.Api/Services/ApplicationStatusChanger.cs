@@ -37,6 +37,7 @@ public class ApplicationStatusChanger
         var now = DateTime.UtcNow;
         application.Status = to;
         application.UpdatedAt = now;
+        application.Version++;
 
         _db.StatusHistories.Add(new StatusHistory
         {

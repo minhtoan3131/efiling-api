@@ -1,5 +1,6 @@
 using EFiling.Api.Exceptions;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace EFiling.Api.Middleware;
 
@@ -34,6 +35,12 @@ public class ExceptionHandlingMiddleware
         catch (ConflictException ex)
         {
             await WriteProblemAsync(context, StatusCodes.Status409Conflict, "Xung đột dữ liệu", ex.Message);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Thao tác đến sau bị từ chối để không ghi đè thao tác trước.
+            await WriteProblemAsync(context, StatusCodes.Status409Conflict, "Xung đột dữ liệu",
+                "Đơn vừa được thay đổi bởi một thao tác khác. Vui lòng tải lại và thử lại.");
         }
         catch (Exception ex)
         {

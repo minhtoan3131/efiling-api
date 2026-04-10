@@ -30,6 +30,9 @@ public class AppDbContext : DbContext
             entity.Property(a => a.ApplicantName).HasMaxLength(200).IsRequired();
             entity.Property(a => a.ApplicantAddress).HasMaxLength(500).IsRequired();
 
+            // EF thêm "AND Version = giá trị cũ" vào UPDATE/DELETE; không dòng nào khớp thì ném DbUpdateConcurrencyException.
+            entity.Property(a => a.Version).IsConcurrencyToken();
+            
             // Lưu enum dạng chuỗi ("Draft") thay vì số (0) để dễ đọc trong database.
             entity.Property(a => a.Status).HasConversion<string>().HasMaxLength(20);
 
