@@ -61,6 +61,22 @@ public class ReviewService
         return ApplicationResponse.From(entity);
     }
 
+    public Task<ApplicationResponse> ApproveAsync(long id, string? note) =>
+        DecideAsync(id, ApplicationStatus.Approved, note);
+
+    public Task<ApplicationResponse> RejectAsync(long id, string reason) =>
+        DecideAsync(id, ApplicationStatus.Rejected, reason);
+
+    private async Task<ApplicationResponse> DecideAsync(long id, ApplicationStatus decision, string? note)
+    {
+        var entity = await FindSubmittedAsync(id);
+
+        _statusChanger.Change(entity, decision, _currentUser.Id, note);
+        await _db.SaveChangesAsync();
+
+        return ApplicationResponse.From(entity);
+    }
+
     /// <summary>Chuyên viên không thấy đơn nháp: đơn nháp được xem như không tồn tại.</summary>
     private async Task<TrademarkApplication> FindSubmittedAsync(long id)
     {

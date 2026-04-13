@@ -35,4 +35,18 @@ public class ReviewController : ControllerBase
     {
         return await _service.StartAsync(id);
     }
+
+    /// <summary>Cấp văn bằng. Chỉ đơn đang thẩm định (UnderReview) mới cấp được.</summary>
+    [HttpPost("{id:long}/approve")]
+    public async Task<ActionResult<ApplicationResponse>> Approve(long id, ApproveRequest? request)
+    {
+        return await _service.ApproveAsync(id, request?.Note);
+    }
+
+    /// <summary>Từ chối đơn, bắt buộc có lý do. Chỉ đơn đang thẩm định (UnderReview) mới từ chối được.</summary>
+    [HttpPost("{id:long}/reject")]
+    public async Task<ActionResult<ApplicationResponse>> Reject(long id, RejectRequest request)
+    {
+        return await _service.RejectAsync(id, request.Reason);
+    }
 }
