@@ -20,7 +20,13 @@ builder.Services.AddScoped<ApplicationStatusChanger>();
 builder.Services.AddScoped<ApplicationNumberGenerator>();
 builder.Services.AddScoped<ApplicationService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<ReviewService>();
 builder.Services.AddJwtAuthentication(builder.Configuration);
+
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddHostedService<DevDataSeeder>();
+}
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecuritySchemeTransformer>());

@@ -1,0 +1,70 @@
+using EFiling.Api.Data;
+using EFiling.Api.Dtos;
+using EFiling.Api.Entities;
+using EFiling.Api.Exceptions;
+using EFiling.Api.Security;
+using Microsoft.EntityFrameworkCore;
+
+namespace EFiling.Api.Services;
+
+public class ReviewService
+{
+    private const int MaxPageSize = 50;
+
+    private readonly AppDbContext _db;
+    private readonly ICurrentUser _currentUser;
+    private readonly ApplicationStatusChanger _statusChanger;
+
+    public ReviewService(AppDbContext db, ICurrentUser currentUser, ApplicationStatusChanger statusChanger)
+    {
+        _db = db;
+        _currentUser = currentUser;
+        _statusChanger = statusChanger;
+    }
+
+    public async Task<PagedResult<ApplicationResponse>> ListAsync(ApplicationStatus? status, int page, int size)
+    {
+        page = Math.Max(page, 1);
+        size = Math.Clamp(size, 1, MaxPageSize);
+
+        IQueryable<TrademarkApplication> query = _db.Applications.AsNoTracking()
+            .Where(a => a.Status != ApplicationStatus.Draft);
+        if (status is not null)
+        {
+            query = query.Where(a => a.Status == status.Value);
+        }
+
+        var totalCount = await query.CountAsync();
+        var entities = await query
+            .OrderBy(a => a.SubmittedAt)
+            .ThenBy(a => a.Id)
+            .Skip((page - 1) * size)
+            .Take(size)
+            .ToListAsync();
+
+        return new PagedResult<ApplicationResponse>
+        {
+            Items = entities.Select(ApplicationResponse.From).ToList(),
+            Page = page,
+            Size = size,
+            TotalCount = totalCount
+        };
+    }
+
+    public async Task<ApplicationResponse> StartAsync(long id)
+    {
+        var entity = await FindSubmittedAsync(id);
+
+        _statusChanger.Change(entity, ApplicationStatus.UnderReview, _currentUser.Id);
+        await _db.SaveChangesAsync();
+
+        return ApplicationResponse.From(entity);
+    }
+
+    /// <summary>Chuyên viên không thấy đơn nháp: đơn nháp được xem như không tồn tại.</summary>
+    private async Task<TrademarkApplication> FindSubmittedAsync(long id)
+    {
+        return await _db.Applications.FirstOrDefaultAsync(a => a.Id == id && a.Status != ApplicationStatus.Draft)
+               ?? throw new NotFoundException($"Không tìm thấy đơn có id {id}.");
+    }
+}
