@@ -12,8 +12,6 @@ namespace EFiling.Api.Services;
 /// </summary>
 public class ApplicationService
 {
-    private const int MaxPageSize = 50;
-
     private readonly AppDbContext _db;
     private readonly ICurrentUser _currentUser;
     private readonly ApplicationStatusChanger _statusChanger;
@@ -107,9 +105,7 @@ public class ApplicationService
 
     public async Task<PagedResult<ApplicationResponse>> ListAsync(ApplicationStatus? status, int page, int size)
     {
-        // Giới hạn trang để (page - 1) * size không tràn int khi truyền page rất lớn.
-        page = Math.Clamp(page, 1, int.MaxValue / MaxPageSize);
-        size = Math.Clamp(size, 1, MaxPageSize);
+        (page, size) = Paging.Normalize(page, size);
 
         var ownerId = _currentUser.Id;
         IQueryable<TrademarkApplication> query = _db.Applications.AsNoTracking()

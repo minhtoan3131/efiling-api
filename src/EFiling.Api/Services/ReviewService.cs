@@ -9,8 +9,6 @@ namespace EFiling.Api.Services;
 
 public class ReviewService
 {
-    private const int MaxPageSize = 50;
-
     private readonly AppDbContext _db;
     private readonly ICurrentUser _currentUser;
     private readonly ApplicationStatusChanger _statusChanger;
@@ -24,8 +22,7 @@ public class ReviewService
 
     public async Task<PagedResult<ApplicationResponse>> ListAsync(ApplicationStatus? status, int page, int size)
     {
-        page = Math.Max(page, 1);
-        size = Math.Clamp(size, 1, MaxPageSize);
+        (page, size) = Paging.Normalize(page, size);
 
         IQueryable<TrademarkApplication> query = _db.Applications.AsNoTracking()
             .Where(a => a.Status != ApplicationStatus.Draft);
