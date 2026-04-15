@@ -17,6 +17,8 @@ public class AppDbContext : DbContext
 
     public DbSet<ApplicationCounter> ApplicationCounters => Set<ApplicationCounter>();
 
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<TrademarkApplication>(entity =>
@@ -30,17 +32,17 @@ public class AppDbContext : DbContext
             entity.Property(a => a.ApplicantName).HasMaxLength(200).IsRequired();
             entity.Property(a => a.ApplicantAddress).HasMaxLength(500).IsRequired();
 
-            // EF thêm "AND Version = giá trị cũ" vào UPDATE/DELETE; không dòng nào khớp thì ném DbUpdateConcurrencyException.
-            entity.Property(a => a.Version).IsConcurrencyToken();
-            
             // Lưu enum dạng chuỗi ("Draft") thay vì số (0) để dễ đọc trong database.
             entity.Property(a => a.Status).HasConversion<string>().HasMaxLength(20);
 
             entity.HasIndex(a => a.Status);
 
+            // EF thêm "AND Version = giá trị cũ" vào UPDATE/DELETE; không dòng nào khớp thì ném DbUpdateConcurrencyException.
+            entity.Property(a => a.Version).IsConcurrencyToken();
+
             entity.Property(a => a.ApplicationNumber).HasMaxLength(20);
 
-            // Đơn nháp chưa có số (null);
+            // Đơn nháp chưa có số (null); MySQL cho phép nhiều dòng null trong chỉ mục duy nhất.
             entity.HasIndex(a => a.ApplicationNumber).IsUnique();
 
             // Mỗi đơn thuộc về một người dùng; không cho xóa người dùng khi họ còn đơn.
@@ -76,6 +78,20 @@ public class AppDbContext : DbContext
 
             // Năm do code đặt, không để database tự tăng.
             entity.Property(c => c.Year).ValueGeneratedNever();
+        });
+
+        modelBuilder.Entity<AuditLog>(entity =>
+        {
+            entity.ToTable("AuditLogs");
+            entity.HasKey(l => l.Id);
+
+            entity.Property(l => l.Action).HasMaxLength(50).IsRequired();
+            entity.Property(l => l.EntityType).HasMaxLength(50).IsRequired();
+            entity.Property(l => l.Detail).HasMaxLength(500);
+
+            // Không đặt khóa ngoại: nhật ký phải còn nguyên dù đối tượng bị xóa.
+            entity.HasIndex(l => new { l.EntityType, l.EntityId });
+            entity.HasIndex(l => l.CreatedAt);
         });
 
         modelBuilder.Entity<User>(entity =>

@@ -18,6 +18,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddScoped<ApplicationStatusChanger>();
 builder.Services.AddScoped<ApplicationNumberGenerator>();
+builder.Services.AddScoped<AuditService>();
 builder.Services.AddScoped<ApplicationService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<ReviewService>();
