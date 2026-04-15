@@ -16,12 +16,18 @@ public class AuthService
     private readonly AppDbContext _db;
     private readonly IPasswordHasher<User> _passwordHasher;
     private readonly JwtTokenService _tokenService;
+    private readonly AuditService _audit;
 
-    public AuthService(AppDbContext db, IPasswordHasher<User> passwordHasher, JwtTokenService tokenService)
+    public AuthService(
+        AppDbContext db,
+        IPasswordHasher<User> passwordHasher,
+        JwtTokenService tokenService,
+        AuditService audit)
     {
         _db = db;
         _passwordHasher = passwordHasher;
         _tokenService = tokenService;
+        _audit = audit;
     }
 
     /// <summary>Đăng ký tài khoản mới. Tài khoản đăng ký luôn có vai trò Citizen.</summary>
@@ -44,6 +50,7 @@ public class AuthService
         user.PasswordHash = _passwordHasher.HashPassword(user, request.Password);
 
         _db.Users.Add(user);
+        await using var transaction = await _db.Database.BeginTransactionAsync();
         try
         {
             await _db.SaveChangesAsync();
@@ -60,6 +67,11 @@ public class AuthService
             throw;
         }
 
+        // Cần user.Id nên ghi nhật ký sau khi lưu người dùng, cùng transaction.
+        _audit.Record(user.Id, AuditActions.UserRegistered, AuditEntityTypes.User, user.Id);
+        await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
+
         return UserResponse.From(user);
     }
 
@@ -75,10 +87,15 @@ public class AuthService
 
         if (!verified)
         {
+            _audit.Record(null, AuditActions.LoginFailed, AuditEntityTypes.User, user?.Id);
+            await _db.SaveChangesAsync();
             throw new UnauthorizedException("Email hoặc mật khẩu không đúng.");
         }
 
-        var (token, expiresAt) = _tokenService.CreateToken(user!);
+        _audit.Record(user!.Id, AuditActions.LoginSucceeded, AuditEntityTypes.User, user.Id);
+        await _db.SaveChangesAsync();
+
+        var (token, expiresAt) = _tokenService.CreateToken(user);
         return new TokenResponse { AccessToken = token, ExpiresAt = expiresAt };
     }
 

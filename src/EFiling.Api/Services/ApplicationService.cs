@@ -16,17 +16,20 @@ public class ApplicationService
     private readonly ICurrentUser _currentUser;
     private readonly ApplicationStatusChanger _statusChanger;
     private readonly ApplicationNumberGenerator _numberGenerator;
+    private readonly AuditService _audit;
 
     public ApplicationService(
         AppDbContext db,
         ICurrentUser currentUser,
         ApplicationStatusChanger statusChanger,
-        ApplicationNumberGenerator numberGenerator)
+        ApplicationNumberGenerator numberGenerator,
+        AuditService audit)
     {
         _db = db;
         _currentUser = currentUser;
         _statusChanger = statusChanger;
         _numberGenerator = numberGenerator;
+        _audit = audit;
     }
 
     public async Task<ApplicationResponse> CreateAsync(ApplicationRequest request)
@@ -43,9 +46,16 @@ public class ApplicationService
             CreatedAt = DateTime.UtcNow
         };
 
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+
         _db.Applications.Add(entity);
         _statusChanger.RecordCreation(entity, entity.OwnerId);
         await _db.SaveChangesAsync();
+
+        // Cần entity.Id nên ghi nhật ký sau khi lưu đơn, cùng transaction.
+        _audit.Record(entity.OwnerId, AuditActions.ApplicationCreated, AuditEntityTypes.Application, entity.Id);
+        await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         return ApplicationResponse.From(entity);
     }
@@ -79,6 +89,8 @@ public class ApplicationService
 
         entity.ApplicationNumber = await _numberGenerator.NextAsync(now.Year);
         entity.SubmittedAt = now;
+        _audit.Record(ownerId, AuditActions.ApplicationSubmitted, AuditEntityTypes.Application, entity.Id,
+            entity.ApplicationNumber);
         await _db.SaveChangesAsync();
 
         await transaction.CommitAsync();
@@ -144,6 +156,7 @@ public class ApplicationService
         entity.UpdatedAt = DateTime.UtcNow;
         entity.Version++;
 
+        _audit.Record(_currentUser.Id, AuditActions.ApplicationUpdated, AuditEntityTypes.Application, entity.Id);
         await _db.SaveChangesAsync();
     }
 
@@ -152,6 +165,7 @@ public class ApplicationService
         var entity = await FindDraftAsync(id);
 
         _db.Applications.Remove(entity);
+        _audit.Record(_currentUser.Id, AuditActions.ApplicationDeleted, AuditEntityTypes.Application, entity.Id);
         await _db.SaveChangesAsync();
     }
 

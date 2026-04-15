@@ -12,12 +12,18 @@ public class ReviewService
     private readonly AppDbContext _db;
     private readonly ICurrentUser _currentUser;
     private readonly ApplicationStatusChanger _statusChanger;
+    private readonly AuditService _audit;
 
-    public ReviewService(AppDbContext db, ICurrentUser currentUser, ApplicationStatusChanger statusChanger)
+    public ReviewService(
+        AppDbContext db,
+        ICurrentUser currentUser,
+        ApplicationStatusChanger statusChanger,
+        AuditService audit)
     {
         _db = db;
         _currentUser = currentUser;
         _statusChanger = statusChanger;
+        _audit = audit;
     }
 
     public async Task<PagedResult<ApplicationResponse>> ListAsync(ApplicationStatus? status, int page, int size)
@@ -53,22 +59,25 @@ public class ReviewService
         var entity = await FindSubmittedAsync(id);
 
         _statusChanger.Change(entity, ApplicationStatus.UnderReview, _currentUser.Id);
+        _audit.Record(_currentUser.Id, AuditActions.ReviewStarted, AuditEntityTypes.Application, entity.Id);
         await _db.SaveChangesAsync();
 
         return ApplicationResponse.From(entity);
     }
 
     public Task<ApplicationResponse> ApproveAsync(long id, string? note) =>
-        DecideAsync(id, ApplicationStatus.Approved, note);
+        DecideAsync(id, ApplicationStatus.Approved, AuditActions.ApplicationApproved, note);
 
     public Task<ApplicationResponse> RejectAsync(long id, string reason) =>
-        DecideAsync(id, ApplicationStatus.Rejected, reason);
+        DecideAsync(id, ApplicationStatus.Rejected, AuditActions.ApplicationRejected, reason);
 
-    private async Task<ApplicationResponse> DecideAsync(long id, ApplicationStatus decision, string? note)
+    private async Task<ApplicationResponse> DecideAsync(
+        long id, ApplicationStatus decision, string auditAction, string? note)
     {
         var entity = await FindSubmittedAsync(id);
 
         _statusChanger.Change(entity, decision, _currentUser.Id, note);
+        _audit.Record(_currentUser.Id, auditAction, AuditEntityTypes.Application, entity.Id);
         await _db.SaveChangesAsync();
 
         return ApplicationResponse.From(entity);

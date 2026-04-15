@@ -47,6 +47,18 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await db.Applications.ExecuteDeleteAsync();
     }
 
+    public async Task ClearAuditLogsAsync()
+    {
+        await using var db = CreateDbContext();
+        await db.AuditLogs.ExecuteDeleteAsync();
+    }
+
+    public async Task<List<AuditLog>> GetAuditLogsAsync()
+    {
+        await using var db = CreateDbContext();
+        return await db.AuditLogs.AsNoTracking().OrderBy(l => l.Id).ToListAsync();
+    }
+
     /// <summary>Xóa bộ đếm để số đơn bắt đầu lại từ 00001.</summary>
     public async Task ClearCountersAsync()
     {
