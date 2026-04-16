@@ -18,6 +18,8 @@ public class AppDbContext : DbContext
     public DbSet<ApplicationCounter> ApplicationCounters => Set<ApplicationCounter>();
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    
+    public DbSet<Payment> Payments => Set<Payment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -92,6 +94,30 @@ public class AppDbContext : DbContext
             // Không đặt khóa ngoại: nhật ký phải còn nguyên dù đối tượng bị xóa.
             entity.HasIndex(l => new { l.EntityType, l.EntityId });
             entity.HasIndex(l => l.CreatedAt);
+        });
+
+        modelBuilder.Entity<Payment>(entity =>
+        {
+            entity.ToTable("Payments");
+            entity.HasKey(p => p.Id);
+
+            entity.Property(p => p.PaymentCode).HasMaxLength(20).IsRequired();
+            entity.Property(p => p.QrContent).HasMaxLength(512).IsRequired();
+            entity.Property(p => p.Status).HasConversion<string>().HasMaxLength(20);
+            entity.Property(p => p.BankTransactionId).HasMaxLength(64);
+
+            // Xóa đơn (chỉ đơn nháp, chưa có khoản phí) thì khoản phí đi theo.
+            entity.HasOne(p => p.Application)
+                .WithMany()
+                .HasForeignKey(p => p.ApplicationId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Mỗi đơn chỉ có một khoản phí.
+            entity.HasIndex(p => p.ApplicationId).IsUnique();
+            entity.HasIndex(p => p.PaymentCode).IsUnique();
+
+            // Một mã giao dịch ngân hàng chỉ được ghi nhận một lần; MySQL cho phép nhiều dòng null.
+            entity.HasIndex(p => p.BankTransactionId).IsUnique();
         });
 
         modelBuilder.Entity<User>(entity =>
