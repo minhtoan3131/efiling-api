@@ -151,9 +151,45 @@ public class ApplicationSubmissionTests : IAsyncLifetime
         }
 
         Assert.Equal(count, numbers.Distinct().Count());
+        Assert.Equal(count, await _factory.CountPaymentsAsync());
         var expected = Enumerable.Range(1, count).Select(ExpectedNumber).OrderBy(n => n);
         Assert.Equal(expected, numbers.OrderBy(n => n));
     }
+    
+    [Fact]
+    public async Task Submit_CreatesPendingPaymentForTheApplication()
+    {
+        var created = await CreateAsync(_owner, "Co khoan phi");
+        Assert.Null(await _factory.FindPaymentAsync(created.Id));
+
+        var submitted = await SubmitAsync(_owner, created.Id);
+
+        var payment = await _factory.FindPaymentAsync(created.Id);
+        Assert.NotNull(payment);
+        Assert.Equal(PaymentStatus.Pending, payment.Status);
+        Assert.Equal(_factory.PaymentSettings.Fee, payment.Amount);
+        Assert.Equal(submitted.ApplicationNumber, payment.PaymentCode);
+        Assert.StartsWith("000201", payment.QrContent);
+        Assert.Contains(submitted.ApplicationNumber!, payment.QrContent);
+        Assert.Null(payment.BankTransactionId);
+        Assert.Null(payment.PaidAt);
+    }
+
+    [Fact]
+    public async Task Submit_AlreadySubmitted_KeepsTheSamePayment()
+    {
+        var created = await CreateAsync(_owner, "Nop hai lan");
+        await SubmitAsync(_owner, created.Id);
+        var before = await _factory.FindPaymentAsync(created.Id);
+
+        var again = await _owner.PostAsync($"{BaseUrl}/{created.Id}/submit", null);
+
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        var after = await _factory.FindPaymentAsync(created.Id);
+        Assert.Equal(before!.Id, after!.Id);
+        Assert.Equal(1, await _factory.CountPaymentsAsync());
+    }
+    
 
     private static ApplicationRequest NewRequest(string trademarkName) => new()
     {

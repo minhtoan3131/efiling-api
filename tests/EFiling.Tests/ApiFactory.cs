@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using EFiling.Api.Services;
 using Microsoft.Extensions.DependencyInjection;
+using EFiling.Api.Payments;
+using Microsoft.Extensions.Options;
 
 namespace EFiling.Tests;
 
@@ -123,6 +125,22 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await using var db = CreateDbContext();
         return await db.Applications.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id);
+    }
+    
+    /// <summary>Cấu hình thu phí mà ứng dụng đang dùng.</summary>
+    public PaymentOptions PaymentSettings => Services.GetRequiredService<IOptions<PaymentOptions>>().Value;
+
+    /// <summary>Tìm khoản phí của một đơn (không qua API); null nếu đơn chưa có khoản phí.</summary>
+    public async Task<Payment?> FindPaymentAsync(long applicationId)
+    {
+        await using var db = CreateDbContext();
+        return await db.Payments.AsNoTracking().FirstOrDefaultAsync(p => p.ApplicationId == applicationId);
+    }
+
+    public async Task<int> CountPaymentsAsync()
+    {
+        await using var db = CreateDbContext();
+        return await db.Payments.CountAsync();
     }
     
     public async Task<int> CountHistoryAsync(long applicationId)

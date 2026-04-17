@@ -6,6 +6,7 @@ using EFiling.Api.Security;
 using EFiling.Api.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using EFiling.Api.Payments;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,6 +24,13 @@ builder.Services.AddScoped<ApplicationService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<ReviewService>();
 builder.Services.AddJwtAuthentication(builder.Configuration);
+
+// Thiếu hoặc sai cấu hình phí thì dừng ngay lúc khởi động.
+builder.Services.AddOptions<PaymentOptions>()
+    .Bind(builder.Configuration.GetSection(PaymentOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
 
 if (builder.Environment.IsDevelopment())
 {

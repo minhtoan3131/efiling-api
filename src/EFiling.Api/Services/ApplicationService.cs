@@ -2,8 +2,10 @@ using EFiling.Api.Data;
 using EFiling.Api.Dtos;
 using EFiling.Api.Entities;
 using EFiling.Api.Exceptions;
+using EFiling.Api.Payments;
 using EFiling.Api.Security;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace EFiling.Api.Services;
 
@@ -17,19 +19,22 @@ public class ApplicationService
     private readonly ApplicationStatusChanger _statusChanger;
     private readonly ApplicationNumberGenerator _numberGenerator;
     private readonly AuditService _audit;
+    private readonly PaymentOptions _payment;
 
     public ApplicationService(
         AppDbContext db,
         ICurrentUser currentUser,
         ApplicationStatusChanger statusChanger,
         ApplicationNumberGenerator numberGenerator,
-        AuditService audit)
+        AuditService audit,
+        IOptions<PaymentOptions> paymentOptions)
     {
         _db = db;
         _currentUser = currentUser;
         _statusChanger = statusChanger;
         _numberGenerator = numberGenerator;
         _audit = audit;
+        _payment = paymentOptions.Value;
     }
 
     public async Task<ApplicationResponse> CreateAsync(ApplicationRequest request)
@@ -70,7 +75,7 @@ public class ApplicationService
         return ApplicationResponse.From(entity);
     }
 
-    /// <summary>Nộp đơn: đổi trạng thái, ghi lịch sử và cấp số đơn trong cùng một transaction.</summary>
+    /// <summary>Nộp đơn: đổi trạng thái, ghi lịch sử, cấp số đơn và tạo khoản phí trong cùng một transaction.</summary>
     public async Task<ApplicationResponse> SubmitAsync(long id)
     {
         var ownerId = _currentUser.Id;
@@ -89,6 +94,18 @@ public class ApplicationService
 
         entity.ApplicationNumber = await _numberGenerator.NextAsync(now.Year);
         entity.SubmittedAt = now;
+
+        _db.Payments.Add(new Payment
+        {
+            ApplicationId = entity.Id,
+            Amount = _payment.Fee,
+            PaymentCode = entity.ApplicationNumber,
+            QrContent = VietQrBuilder.Build(
+                _payment.BankBin, _payment.AccountNumber, _payment.Fee, entity.ApplicationNumber),
+            Status = PaymentStatus.Pending,
+            CreatedAt = now
+        });
+
         _audit.Record(ownerId, AuditActions.ApplicationSubmitted, AuditEntityTypes.Application, entity.Id,
             entity.ApplicationNumber);
         await _db.SaveChangesAsync();
