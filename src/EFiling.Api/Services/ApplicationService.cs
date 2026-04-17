@@ -114,6 +114,17 @@ public class ApplicationService
         return ApplicationResponse.From(entity);
     }
 
+    /// <summary>Khoản phí của một đơn; đơn của người khác hoặc đơn chưa nộp đều trả về không tìm thấy.</summary>
+    public async Task<PaymentResponse> GetPaymentAsync(long id)
+    {
+        var ownerId = _currentUser.Id;
+        var payment = await _db.Payments.AsNoTracking()
+                          .FirstOrDefaultAsync(p => p.ApplicationId == id && p.Application.OwnerId == ownerId)
+                      ?? throw new NotFoundException($"Không tìm thấy khoản phí của đơn có id {id}.");
+
+        return PaymentResponse.From(payment);
+    }
+
     public async Task<List<StatusHistoryResponse>> GetHistoryAsync(long id)
     {
         var ownerId = _currentUser.Id;

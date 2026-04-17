@@ -40,6 +40,13 @@ public class ApplicationsController : ControllerBase
         return await _service.SubmitAsync(id);
     }
     
+    /// <summary>Khoản phí của đơn đã nộp: số tiền, mã đối chiếu, trạng thái và nội dung mã QR.</summary>
+    [HttpGet("{id:long}/payment")]
+    public async Task<ActionResult<PaymentResponse>> GetPayment(long id)
+    {
+        return await _service.GetPaymentAsync(id);
+    }
+    
     /// <summary>Lịch sử đổi trạng thái của một đơn, cũ nhất ở đầu.</summary>
     [HttpGet("{id:long}/history")]
     public async Task<ActionResult<List<StatusHistoryResponse>>> GetHistory(long id)
