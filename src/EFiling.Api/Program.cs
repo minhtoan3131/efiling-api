@@ -31,6 +31,11 @@ builder.Services.AddOptions<PaymentOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
+builder.Services.AddOptions<BankOptions>()
+    .Bind(builder.Configuration.GetSection(BankOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
 
 if (builder.Environment.IsDevelopment())
 {
