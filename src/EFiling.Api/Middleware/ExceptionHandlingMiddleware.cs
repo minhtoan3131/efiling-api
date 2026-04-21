@@ -24,6 +24,10 @@ public class ExceptionHandlingMiddleware
         {
             await _next(context);
         }
+        catch (BadRequestException ex)
+        {
+            await WriteProblemAsync(context, StatusCodes.Status400BadRequest, "Dữ liệu không hợp lệ", ex.Message);
+        }
         catch (UnauthorizedException ex)
         {
             await WriteProblemAsync(context, StatusCodes.Status401Unauthorized, "Chưa xác thực", ex.Message);

@@ -12,4 +12,5 @@ public static class AuditActions
     public const string ReviewStarted = "ReviewStarted";
     public const string ApplicationApproved = "ApplicationApproved";
     public const string ApplicationRejected = "ApplicationRejected";
+    public const string PaymentReceived = "PaymentReceived";
 }
