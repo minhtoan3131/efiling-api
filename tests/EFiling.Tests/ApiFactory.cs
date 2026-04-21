@@ -1,13 +1,16 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
 using EFiling.Api.Data;
 using EFiling.Api.Dtos;
 using EFiling.Api.Entities;
+using EFiling.Api.Payments;
+using EFiling.Api.Security;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using EFiling.Api.Services;
 using Microsoft.Extensions.DependencyInjection;
-using EFiling.Api.Payments;
 using Microsoft.Extensions.Options;
 
 namespace EFiling.Tests;
@@ -129,6 +132,46 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     
     /// <summary>Cấu hình thu phí mà ứng dụng đang dùng.</summary>
     public PaymentOptions PaymentSettings => Services.GetRequiredService<IOptions<PaymentOptions>>().Value;
+    
+    /// <summary>Cấu hình ngân hàng mà ứng dụng đang dùng.</summary>
+    public BankOptions BankSettings => Services.GetRequiredService<IOptions<BankOptions>>().Value;
+
+    /// <summary>Dựng request webhook với nội dung và chữ ký cho trước (chữ ký có thể sai hoặc thiếu).</summary>
+    public static HttpRequestMessage BuildWebhookRequest(byte[] body, string? signature)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/webhooks/bank")
+        {
+            Content = new ByteArrayContent(body)
+        };
+        request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        if (signature is not null)
+        {
+            request.Headers.Add(WebhookSignature.HeaderName, signature);
+        }
+
+        return request;
+    }
+
+    /// <summary>Nội dung webhook dạng byte, như ngân hàng sẽ gửi.</summary>
+    public static byte[] WebhookBody(string paymentCode, long amount, string transactionId)
+    {
+        var json = JsonSerializer.Serialize(new
+        {
+            transactionId,
+            paymentCode,
+            amount,
+            paidAt = DateTimeOffset.UtcNow
+        });
+        return Encoding.UTF8.GetBytes(json);
+    }
+
+    /// <summary>Dựng request webhook có chữ ký hợp lệ.</summary>
+    public HttpRequestMessage CreateWebhookRequest(string paymentCode, long amount, string transactionId)
+    {
+        var body = WebhookBody(paymentCode, amount, transactionId);
+        return BuildWebhookRequest(body, WebhookSignature.Compute(body, BankSettings.WebhookSecret));
+    }
+    
 
     /// <summary>Tìm khoản phí của một đơn (không qua API); null nếu đơn chưa có khoản phí.</summary>
     public async Task<Payment?> FindPaymentAsync(long applicationId)
@@ -141,6 +184,15 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await using var db = CreateDbContext();
         return await db.Payments.CountAsync();
+    }
+    
+    public async Task<List<StatusHistory>> GetHistoryEntriesAsync(long applicationId)
+    {
+        await using var db = CreateDbContext();
+        return await db.StatusHistories.AsNoTracking()
+            .Where(h => h.ApplicationId == applicationId)
+            .OrderBy(h => h.Id)
+            .ToListAsync();
     }
     
     public async Task<int> CountHistoryAsync(long applicationId)
