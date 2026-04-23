@@ -24,6 +24,7 @@ builder.Services.AddScoped<ApplicationService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<ReviewService>();
 builder.Services.AddScoped<BankWebhookProcessor>();
+builder.Services.AddScoped<BankSimulatorService>();
 builder.Services.AddJwtAuthentication(builder.Configuration);
 
 // Thiếu hoặc sai cấu hình phí thì dừng ngay lúc khởi động.
