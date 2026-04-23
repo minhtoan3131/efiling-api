@@ -20,6 +20,9 @@ public class AppDbContext : DbContext
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     
     public DbSet<Payment> Payments => Set<Payment>();
+    
+    public DbSet<Decision> Decisions => Set<Decision>();
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -118,6 +121,29 @@ public class AppDbContext : DbContext
 
             // Một mã giao dịch ngân hàng chỉ được ghi nhận một lần; MySQL cho phép nhiều dòng null.
             entity.HasIndex(p => p.BankTransactionId).IsUnique();
+        });
+
+        modelBuilder.Entity<Decision>(entity =>
+        {
+            entity.ToTable("Decisions");
+            entity.HasKey(d => d.Id);
+
+            entity.Property(d => d.DecisionNumber).HasMaxLength(30).IsRequired();
+
+            entity.Property(d => d.PdfContent).HasColumnType("longblob").IsRequired();
+            entity.Property(d => d.FileHash).HasMaxLength(64).IsRequired();
+            entity.Property(d => d.Signature).HasMaxLength(512).IsRequired();
+            entity.Property(d => d.CertificateThumbprint).HasMaxLength(64).IsRequired();
+            entity.Property(d => d.Certificate).HasMaxLength(4000).IsRequired();
+
+            // Cascade: test dọn dữ liệu bằng cách xóa thẳng bảng Applications; qua API không xóa được đơn đã cấp.
+            entity.HasOne(d => d.Application)
+                .WithMany()
+                .HasForeignKey(d => d.ApplicationId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(d => d.ApplicationId).IsUnique();
+            entity.HasIndex(d => d.DecisionNumber).IsUnique();
         });
 
         modelBuilder.Entity<User>(entity =>
