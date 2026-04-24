@@ -7,6 +7,7 @@ using EFiling.Api.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using EFiling.Api.Payments;
+using EFiling.Api.Signing;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,6 +39,12 @@ builder.Services.AddOptions<BankOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
+builder.Services.AddOptions<SigningOptions>()
+    .Bind(builder.Configuration.GetSection(SigningOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton<SigningCertificateProvider>();
+builder.Services.AddSingleton<IDigitalSigner, DigitalSigner>();
 
 if (builder.Environment.IsDevelopment())
 {
@@ -48,6 +55,10 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
 
 var app = builder.Build();
+
+// Nạp chứng thư ngay lúc khởi động để thiếu file thì dừng, không đợi tới lần cấp đơn đầu tiên.
+app.Services.GetRequiredService<SigningCertificateProvider>();
+
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())

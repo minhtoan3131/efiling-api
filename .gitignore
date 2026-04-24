@@ -480,3 +480,8 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Chứng thư và khóa ký số
+*.pfx
+*.p12
+.local/

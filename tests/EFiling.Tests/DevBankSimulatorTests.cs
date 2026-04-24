@@ -115,7 +115,7 @@ public class DevBankSimulatorTests : IAsyncLifetime
         // Môi trường Production không đọc appsettings.Development.json nên phải chép các mục cần thiết sang.
         var configuration = _factory.Services.GetRequiredService<IConfiguration>();
         var settings = new Dictionary<string, string?>();
-        foreach (var section in new[] { "Jwt", "Payment", "Bank" })
+        foreach (var section in new[] { "Jwt", "Payment", "Bank", "Signing" })
         {
             foreach (var pair in configuration.GetSection(section).AsEnumerable(makePathsRelative: false))
             {
