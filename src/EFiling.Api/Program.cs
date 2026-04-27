@@ -23,6 +23,7 @@ builder.Services.AddScoped<ApplicationNumberGenerator>();
 builder.Services.AddScoped<AuditService>();
 builder.Services.AddScoped<ApplicationService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<DecisionService>();
 builder.Services.AddScoped<ReviewService>();
 builder.Services.AddScoped<BankWebhookProcessor>();
 builder.Services.AddScoped<BankSimulatorService>();
@@ -45,6 +46,7 @@ builder.Services.AddOptions<SigningOptions>()
     .ValidateOnStart();
 builder.Services.AddSingleton<SigningCertificateProvider>();
 builder.Services.AddSingleton<IDigitalSigner, DigitalSigner>();
+builder.Services.AddSingleton<DecisionPdfGenerator>();
 
 if (builder.Environment.IsDevelopment())
 {
