@@ -180,6 +180,19 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         return await db.Payments.AsNoTracking().FirstOrDefaultAsync(p => p.ApplicationId == applicationId);
     }
 
+    /// <summary>Tìm quyết định của một đơn (không qua API); null nếu đơn chưa có quyết định.</summary>
+    public async Task<Decision?> FindDecisionAsync(long applicationId)
+    {
+        await using var db = CreateDbContext();
+        return await db.Decisions.AsNoTracking().FirstOrDefaultAsync(d => d.ApplicationId == applicationId);
+    }
+
+    public async Task<int> CountDecisionsAsync()
+    {
+        await using var db = CreateDbContext();
+        return await db.Decisions.CountAsync();
+    }
+
     public async Task<int> CountPaymentsAsync()
     {
         await using var db = CreateDbContext();
