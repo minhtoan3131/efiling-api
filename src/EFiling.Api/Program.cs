@@ -23,6 +23,7 @@ builder.Services.AddScoped<ApplicationNumberGenerator>();
 builder.Services.AddScoped<AuditService>();
 builder.Services.AddScoped<ApplicationService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<PublicLookupService>();
 builder.Services.AddScoped<DecisionService>();
 builder.Services.AddScoped<ReviewService>();
 builder.Services.AddScoped<BankWebhookProcessor>();
