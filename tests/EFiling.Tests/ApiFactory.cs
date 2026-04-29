@@ -187,6 +187,15 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         return await db.Decisions.AsNoTracking().FirstOrDefaultAsync(d => d.ApplicationId == applicationId);
     }
 
+    /// <summary>Sửa trực tiếp quyết định trong database để giả lập dữ liệu bị can thiệp.</summary>
+    public async Task UpdateDecisionAsync(long applicationId, Action<Decision> change)
+    {
+        await using var db = CreateDbContext();
+        var decision = await db.Decisions.SingleAsync(d => d.ApplicationId == applicationId);
+        change(decision);
+        await db.SaveChangesAsync();
+    }
+
     public async Task<int> CountDecisionsAsync()
     {
         await using var db = CreateDbContext();
