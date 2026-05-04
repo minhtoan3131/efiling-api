@@ -20,5 +20,22 @@ services:
             timeout: 3s
             retries: 20
 
+    api:
+        build: .
+        container_name: efiling-api
+        depends_on:
+            mysql:
+                condition: service_healthy
+        environment:
+            ASPNETCORE_ENVIRONMENT: Development
+            ConnectionStrings__Default: "Server=mysql;Port=3306;Database=${MYSQL_DATABASE:-efiling};User Id=${MYSQL_USER:-efiling};Password=${MYSQL_PASSWORD:-efiling_dev_password};"
+            Database__MigrateOnStartup: "true"
+            Signing__CertificatePath: /app/data/signing.pfx
+        ports:
+            - "${API_PORT:-8080}:8080"
+        volumes:
+            - api-data:/app/data
+
 volumes:
     mysql-data:
+    api-data:
