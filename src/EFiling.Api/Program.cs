@@ -59,6 +59,17 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecu
 
 var app = builder.Build();
 
+// Phải chạy trước app.Run(): tài khoản mẫu được tạo lúc khởi động và cần bảng đã có.
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync();
+}
+
+// Nạp chứng thư ngay lúc khởi động để thiếu file thì dừng, không đợi tới lần cấp đơn đầu tiên.
+app.Services.GetRequiredService<SigningCertificateProvider>();
+
 // Nạp chứng thư ngay lúc khởi động để thiếu file thì dừng, không đợi tới lần cấp đơn đầu tiên.
 app.Services.GetRequiredService<SigningCertificateProvider>();
 

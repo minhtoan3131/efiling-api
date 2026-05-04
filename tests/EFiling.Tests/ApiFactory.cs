@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using EFiling.Api.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using System.Data.Common;
 
 namespace EFiling.Tests;
 
@@ -230,6 +231,10 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await using var db = CreateDbContext();
         return await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email == email);
     }
+    
+    /// <summary>Chuỗi kết nối tới một database khác trên cùng máy chủ MySQL kiểm thử.</summary>
+    public string ConnectionStringFor(string database) =>
+        new DbConnectionStringBuilder { ConnectionString = _connectionString, ["Database"] = database }.ToString();
 
     public AppDbContext CreateDbContext()
     {
