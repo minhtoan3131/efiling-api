@@ -70,9 +70,6 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 // Nạp chứng thư ngay lúc khởi động để thiếu file thì dừng, không đợi tới lần cấp đơn đầu tiên.
 app.Services.GetRequiredService<SigningCertificateProvider>();
 
-// Nạp chứng thư ngay lúc khởi động để thiếu file thì dừng, không đợi tới lần cấp đơn đầu tiên.
-app.Services.GetRequiredService<SigningCertificateProvider>();
-
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
