@@ -49,9 +49,18 @@ builder.Services.AddSingleton<SigningCertificateProvider>();
 builder.Services.AddSingleton<IDigitalSigner, DigitalSigner>();
 builder.Services.AddSingleton<DecisionPdfGenerator>();
 
+const string DemoCorsPolicy = "DemoUi";
+
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddHostedService<DevDataSeeder>();
+
+    // Chỉ để trang demo (thư mục frontend-demo) chạy ở cổng khác trên máy này gọi được API.
+    // Không bật ở môi trường khác; chỉ nhận origin từ localhost hoặc 127.0.0.1.
+    builder.Services.AddCors(options => options.AddPolicy(DemoCorsPolicy, policy => policy
+        .SetIsOriginAllowed(origin => Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.IsLoopback)
+        .AllowAnyHeader()
+        .AllowAnyMethod()));
 }
 
 builder.Services.AddControllers();
@@ -79,6 +88,11 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseCors(DemoCorsPolicy);
+}
 
 app.UseAuthentication();
 app.UseAuthorization();
