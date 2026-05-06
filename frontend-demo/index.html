@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>eFiling – Demo UI (phụ)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">eFiling <span class="tag">Demo UI phụ</span></div>
+    <label class="api-base">API
+      <input id="apiBase" type="text" value="http://localhost:8080" spellcheck="false">
+    </label>
+    <div id="session" class="session"></div>
+  </header>
+
+  <div class="notice">
+    Đây là <strong>giao diện demo phụ</strong>, chỉ để minh họa trực quan luồng của API.
+    Nó <strong>không thuộc công nghệ hay phạm vi của dự án</strong>; dự án chính là backend <code>efiling-api</code>.
+  </div>
+
+  <nav id="tabs" class="tabs"></nav>
+  <main id="app"></main>
+
+  <details class="log-panel" open>
+    <summary>Nhật ký request tới API (mới nhất ở trên)</summary>
+    <ol id="log"></ol>
+  </details>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="core.js"></script>
+  <script src="views.js"></script>
+  <script src="actions.js"></script>
+</body>
+</html>
