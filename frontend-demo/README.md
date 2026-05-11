@@ -20,10 +20,8 @@ Trang web tĩnh viết bằng HTML, CSS và JavaScript thuần: không framework
 
    ```bash
    cd frontend-demo
-   python3 -m http.server 5500
+   python3 -m http.server 5500 --bind 127.0.0.1
    ```
-
-3. Mở <http://localhost:5500>. Nếu API không chạy ở cổng 8080, sửa ô **API** ở góc trên bên trái (trình duyệt nhớ giá trị này).
 
 Không mở trực tiếp file `index.html` bằng `file://`; hãy dùng web server như trên.
 
