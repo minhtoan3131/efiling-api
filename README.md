@@ -1,5 +1,15 @@
 # eFiling – Hệ thống nộp và xử lý đơn đăng ký nhãn hiệu trực tuyến
 
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
+![ASP.NET Core](https://img.shields.io/badge/ASP.NET%20Core-Web%20API-512BD4?logo=dotnet&logoColor=white)
+![EF Core 10](https://img.shields.io/badge/EF%20Core-10-512BD4)
+![MySQL 8.4](https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white)
+![JWT](https://img.shields.io/badge/Auth-JWT%20Bearer-000000?logo=jsonwebtokens&logoColor=white)
+![OpenAPI](https://img.shields.io/badge/OpenAPI-Swagger%20UI-85EA2D?logo=swagger&logoColor=black)
+![QuestPDF](https://img.shields.io/badge/PDF-QuestPDF-C8102E)
+![xUnit](https://img.shields.io/badge/Test-xUnit-512BD4)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+
 REST API cho quy trình đăng ký nhãn hiệu: công dân lập và nộp đơn, nộp phí qua mã QR, chuyên viên thẩm định rồi cấp hoặc từ chối; đơn được cấp có quyết định PDF ký số.
 
 ## Chức năng
